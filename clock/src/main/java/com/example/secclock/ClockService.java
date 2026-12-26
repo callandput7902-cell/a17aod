@@ -9,7 +9,6 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
@@ -51,15 +50,15 @@ public class ClockService extends Service {
         clock.setTextColor(Color.WHITE);
         clock.setGravity(Gravity.CENTER);
         clock.setFontFeatureSettings("tnum");
-        // 글자를 상자 높이의 82%, 폭의 96%까지 채움
-        clock.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        // 처음 글꼴 그대로, 비율 왜곡 없이 폭을 채우고 상자 높이는 글자에 맞춤
         clock.setIncludeFontPadding(false);
         clock.setSingleLine(true);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, 100);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                100 * width * 0.95f / clock.getPaint().measureText("88:88:88"));
         Rect digits = new Rect();
-        clock.getPaint().setTextSize(100);
         clock.getPaint().getTextBounds("0", 0, 1, digits);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, 100 * height * 0.82f / digits.height());
-        clock.setTextScaleX(width * 0.96f / clock.getPaint().measureText("88:88:88"));
+        height = Math.round(digits.height() * 1.6f);
         GradientDrawable background = new GradientDrawable();
         background.setColor(0xCC000000);
         background.setCornerRadius(height / 4f);
