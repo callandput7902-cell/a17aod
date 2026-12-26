@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -13,6 +14,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -36,19 +38,25 @@ public class AodActivity extends Activity implements SensorEventListener {
     private SensorManager sensors;
     private GestureDetector gestures;
 
-    // 1분마다 위치를 옮겨 번인 방지
+    private int x, y, dx = 6, dy = 10;
+
+    // 10초마다 위아래·좌우로 조금씩 옮겨 번인 줄이기
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            content.setTranslationX(random.nextInt(81) - 40);
-            content.setTranslationY(random.nextInt(241) - 120);
+            if (Math.abs(x + dx) > 30) dx = -dx;
+            if (Math.abs(y + dy) > 100) dy = -dy;
+            x += dx;
+            y += dy;
+            content.setTranslationX(x);
+            content.setTranslationY(y);
             Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (i != null) {
                 int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
                 int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
                 battery.setText("배터리 " + (level * 100 / scale) + "%");
             }
-            handler.postDelayed(this, 60_000);
+            handler.postDelayed(this, 10_000);
         }
     };
 
@@ -60,29 +68,42 @@ public class AodActivity extends Activity implements SensorEventListener {
         setTurnScreenOn(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = 0.02f;
+        int percent = getSharedPreferences("aod", MODE_PRIVATE).getInt("brightness", 2);
+        lp.screenBrightness = percent / 100f;
         getWindow().setAttributes(lp);
+
+        x = random.nextInt(61) - 30;
+        y = random.nextInt(201) - 100;
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
 
         TextClock time = new TextClock(this);
-        time.setFormat12Hour("h:mm");
-        time.setFormat24Hour("HH:mm");
-        time.setTextSize(72);
+        time.setFormat12Hour("h:mm:ss");
+        time.setFormat24Hour("HH:mm:ss");
+        time.setTextSize(94);
+        time.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL));
+        time.setFontFeatureSettings("tnum");
+        // 화면 폭을 넘지 않게 제한
+        float max = getResources().getDisplayMetrics().widthPixels * 0.9f;
+        float width = time.getPaint().measureText("88:88:88");
+        if (width > max) {
+            time.setTextSize(TypedValue.COMPLEX_UNIT_PX, time.getTextSize() * max / width);
+        }
         time.setTextColor(Color.LTGRAY);
         content.addView(time);
 
         TextClock date = new TextClock(this);
         date.setFormat12Hour("M월 d일 EEEE");
         date.setFormat24Hour("M월 d일 EEEE");
-        date.setTextSize(18);
+        date.setTextSize(23);
         date.setTextColor(Color.GRAY);
         content.addView(date);
 
         battery = new TextView(this);
-        battery.setTextSize(14);
+        battery.setTextSize(18);
+        battery.setPadding(0, (int) (16 * getResources().getDisplayMetrics().density), 0, 0);
         battery.setTextColor(Color.GRAY);
         content.addView(battery);
 
