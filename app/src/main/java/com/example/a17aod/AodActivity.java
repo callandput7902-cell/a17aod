@@ -114,8 +114,8 @@ public class AodActivity extends Activity implements SensorEventListener {
     private void showIcons() {
         icons.removeAllViews();
         float density = getResources().getDisplayMetrics().density;
-        int size = (int) (22 * density);
-        int gap = (int) (10 * density);
+        int size = (int) (17.6f * density);
+        int gap = (int) (8 * density);
         // 시계 폭을 넘으면 다음 줄로
         int clockWidth = ((View) battery.getParent()).getWidth();
         int columns = Math.max(1, (clockWidth + gap) / (size + gap));
