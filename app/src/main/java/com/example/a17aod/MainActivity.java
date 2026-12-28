@@ -11,10 +11,13 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private Switch aodSwitch, clockSwitch;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -26,15 +29,10 @@ public class MainActivity extends Activity {
         add(box, "1. 다른 앱 위에 표시 허용", () -> startActivity(new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + getPackageName()))));
-        add(box, "2. AOD 켜기", () -> {
-            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "1번 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            startForegroundService(new Intent(this, AodService.class));
-            Toast.makeText(this, "켜짐. 전원 버튼을 눌러보세요", Toast.LENGTH_SHORT).show();
-        });
-        add(box, "AOD 끄기", () -> stopService(new Intent(this, AodService.class)));
+        add(box, "2. 알림 아이콘 표시 허용", () -> startActivity(
+                new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        aodSwitch = addSwitch(box, "AOD", AodService.class);
+        clockSwitch = addSwitch(box, "초시계 팝업", ClockService.class);
         SharedPreferences prefs = getSharedPreferences("aod", MODE_PRIVATE);
         TextView label = new TextView(this);
         label.setPadding(0, 60, 0, 20);
@@ -65,6 +63,33 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         }
+    }
+
+    private Switch addSwitch(LinearLayout box, String text, Class<?> service) {
+        Switch s = new Switch(this);
+        s.setText(text);
+        s.setTextSize(20);
+        s.setPadding(0, 40, 0, 40);
+        s.setOnCheckedChangeListener((v, on) -> {
+            if (!v.isPressed()) return;
+            if (!on) {
+                stopService(new Intent(this, service));
+            } else if (Settings.canDrawOverlays(this)) {
+                startForegroundService(new Intent(this, service));
+            } else {
+                v.setChecked(false);
+                Toast.makeText(this, "1번 권한을 먼저 허용하세요", Toast.LENGTH_SHORT).show();
+            }
+        });
+        box.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        return s;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        aodSwitch.setChecked(AodService.running);
+        clockSwitch.setChecked(ClockService.instance != null);
     }
 
     private void add(LinearLayout box, String text, Runnable action) {

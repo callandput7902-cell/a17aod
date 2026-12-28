@@ -15,6 +15,8 @@ import android.os.IBinder;
 import android.os.Looper;
 
 public class AodService extends Service {
+    static boolean running;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable show = () -> startActivity(
@@ -37,6 +39,7 @@ public class AodService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        running = true;
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(
                 "aod", "AOD", NotificationManager.IMPORTANCE_MIN));
@@ -61,6 +64,7 @@ public class AodService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         handler.removeCallbacks(show);
         unregisterReceiver(receiver);
         super.onDestroy();

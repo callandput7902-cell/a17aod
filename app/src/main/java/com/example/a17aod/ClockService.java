@@ -1,4 +1,4 @@
-package com.example.secclock;
+package com.example.a17aod;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -13,15 +13,35 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
 import android.util.TypedValue;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.TextClock;
 
 public class ClockService extends Service {
     private WindowManager windows;
     private TextClock clock;
+    static ClockService instance;
+    private static boolean full, aod;
+
+    static void setFull(boolean value) {
+        full = value;
+        refresh();
+    }
+
+    static void setAod(boolean value) {
+        aod = value;
+        refresh();
+    }
+
+    // 전체 화면이나 AOD가 떠 있으면 팝업을 숨김
+    private static void refresh() {
+        if (instance != null) {
+            instance.clock.setVisibility(full || aod ? View.GONE : View.VISIBLE);
+        }
+    }
 
     @Override
     public void onCreate() {
@@ -31,12 +51,12 @@ public class ClockService extends Service {
                 "clock", "Clock", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "clock")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("초시계 팝업 실행 중 (시계를 두 번 탭하면 닫힘)")
+                .setContentTitle("초시계 팝업 실행 중 (두 번: 전체 화면, 세 번: 끄기)")
                 .build();
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
-            startForeground(1, n);
+            startForeground(2, n);
         }
 
         // 가로는 화면의 1/3보다 10% 크게, 세로는 3:1 비율
@@ -73,17 +93,14 @@ public class ClockService extends Service {
         lp.x = (screen - width) / 2;
         lp.y = 200;
 
-        GestureDetector gestures = new GestureDetector(this,
-                new GestureDetector.SimpleOnGestureListener() {
-                    @Override
-                    public boolean onDoubleTap(MotionEvent e) {
-                        stopSelf();
-                        return true;
-                    }
-                });
+        TapCounter taps = new TapCounter(
+                () -> startActivity(new Intent(this, FullClockActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)),
+                this::stopSelf);
+        int slop = ViewConfiguration.get(this).getScaledTouchSlop();
         final float[] start = new float[4];
         clock.setOnTouchListener((v, e) -> {
-            gestures.onTouchEvent(e);
+            taps.touch(e, slop);
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 start[0] = e.getRawX();
                 start[1] = e.getRawY();
@@ -99,6 +116,8 @@ public class ClockService extends Service {
 
         windows = getSystemService(WindowManager.class);
         windows.addView(clock, lp);
+        instance = this;
+        refresh();
     }
 
     @Override
@@ -108,7 +127,9 @@ public class ClockService extends Service {
 
     @Override
     public void onDestroy() {
+        instance = null;
         windows.removeView(clock);
+        if (FullClockActivity.instance != null) FullClockActivity.instance.finish();
         super.onDestroy();
     }
 
