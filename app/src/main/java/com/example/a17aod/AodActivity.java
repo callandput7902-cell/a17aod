@@ -72,6 +72,8 @@ public class AodActivity extends Activity implements SensorEventListener {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
         ClockPanel panel = new ClockPanel(this);
+        // 시간·날짜·배터리·알림을 같은 왼쪽 선에서 시작
+        panel.setGravity(Gravity.START);
         content.addView(panel, new LinearLayout.LayoutParams(-2, -2));
         battery = panel.battery;
         icons = new LinearLayout(this);
@@ -81,9 +83,8 @@ public class AodActivity extends Activity implements SensorEventListener {
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(-2, -2);
         iconParams.gravity = Gravity.START;
         content.addView(icons, iconParams);
-        // 배터리 줄의 시작 위치에 아이콘 시작을 맞춤
-        battery.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (l != ol) v.post(this::showIcons);
+        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) v.post(this::showIcons);
         });
         NotificationIcons.onChange = this::showIcons;
         showIcons();
@@ -115,13 +116,9 @@ public class AodActivity extends Activity implements SensorEventListener {
         float density = getResources().getDisplayMetrics().density;
         int size = (int) (22 * density);
         int gap = (int) (10 * density);
-        int start = battery.getLeft();
-        LinearLayout.LayoutParams row = (LinearLayout.LayoutParams) icons.getLayoutParams();
-        row.leftMargin = start;
-        icons.setLayoutParams(row);
-        // 시계 폭을 넘으면 같은 세로열에서 다음 줄로
+        // 시계 폭을 넘으면 다음 줄로
         int clockWidth = ((View) battery.getParent()).getWidth();
-        int columns = Math.max(1, (clockWidth - start + gap) / (size + gap));
+        int columns = Math.max(1, (clockWidth + gap) / (size + gap));
         LinearLayout line = null;
         int count = 0;
         for (Icon icon : NotificationIcons.current()) {
