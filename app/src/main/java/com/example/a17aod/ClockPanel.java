@@ -15,7 +15,7 @@ import android.widget.TextView;
 
 /** AOD와 전체 화면 초시계가 함께 쓰는 시계·날짜·배터리 묶음 */
 class ClockPanel extends LinearLayout {
-    private final TextView battery;
+    final TextView battery;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override

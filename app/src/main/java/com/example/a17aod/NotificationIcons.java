@@ -6,6 +6,8 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,9 @@ public class NotificationIcons extends NotificationListenerService {
         Map<String, Icon> icons = new LinkedHashMap<>();
         if (instance != null) {
             try {
-                for (StatusBarNotification n : instance.getActiveNotifications()) {
+                StatusBarNotification[] active = instance.getActiveNotifications();
+                Arrays.sort(active, Comparator.comparingLong(StatusBarNotification::getPostTime));
+                for (StatusBarNotification n : active) {
                     Ranking ranking = new Ranking();
                     boolean quiet = instance.getCurrentRanking().getRanking(n.getKey(), ranking)
                             && ranking.getImportance() <= 1;

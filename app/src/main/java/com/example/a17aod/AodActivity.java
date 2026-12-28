@@ -22,6 +22,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.Random;
 
@@ -32,6 +33,7 @@ public class AodActivity extends Activity implements SensorEventListener {
     private final Random random = new Random();
     private LinearLayout content;
     private LinearLayout icons;
+    private TextView battery;
     private SensorManager sensors;
     private GestureDetector gestures;
 
@@ -69,11 +71,20 @@ public class AodActivity extends Activity implements SensorEventListener {
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
+        ClockPanel panel = new ClockPanel(this);
+        content.addView(panel, new LinearLayout.LayoutParams(-2, -2));
+        battery = panel.battery;
         icons = new LinearLayout(this);
-        icons.setGravity(Gravity.CENTER);
-        int size = (int) (24 * getResources().getDisplayMetrics().density);
-        content.addView(icons, new LinearLayout.LayoutParams(-1, size * 2));
-        content.addView(new ClockPanel(this), new LinearLayout.LayoutParams(-2, -2));
+        icons.setOrientation(LinearLayout.VERTICAL);
+        // 날짜-배터리와 같은 16dp 간격
+        icons.setPadding(0, (int) (16 * getResources().getDisplayMetrics().density), 0, 0);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(-2, -2);
+        iconParams.gravity = Gravity.START;
+        content.addView(icons, iconParams);
+        // 배터리 줄의 시작 위치에 아이콘 시작을 맞춤
+        battery.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (l != ol) v.post(this::showIcons);
+        });
         NotificationIcons.onChange = this::showIcons;
         showIcons();
         ClockService.setAod(true);
@@ -102,17 +113,32 @@ public class AodActivity extends Activity implements SensorEventListener {
     private void showIcons() {
         icons.removeAllViews();
         float density = getResources().getDisplayMetrics().density;
-        int size = (int) (24 * density);
+        int size = (int) (22 * density);
+        int gap = (int) (10 * density);
+        int start = battery.getLeft();
+        LinearLayout.LayoutParams row = (LinearLayout.LayoutParams) icons.getLayoutParams();
+        row.leftMargin = start;
+        icons.setLayoutParams(row);
+        // 시계 폭을 넘으면 같은 세로열에서 다음 줄로
+        int clockWidth = ((View) battery.getParent()).getWidth();
+        int columns = Math.max(1, (clockWidth - start + gap) / (size + gap));
+        LinearLayout line = null;
+        int count = 0;
         for (Icon icon : NotificationIcons.current()) {
             Drawable drawable = icon.loadDrawable(this);
             if (drawable == null) continue;
+            if (count % columns == 0) {
+                line = new LinearLayout(this);
+                line.setPadding(0, count == 0 ? 0 : gap, 0, 0);
+                icons.addView(line);
+            }
             ImageView view = new ImageView(this);
             view.setImageDrawable(drawable.mutate());
             view.setColorFilter(Color.LTGRAY);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
-            p.setMargins((int) (6 * density), 0, (int) (6 * density), 0);
-            icons.addView(view, p);
-            if (icons.getChildCount() == 8) break;
+            p.rightMargin = gap;
+            line.addView(view, p);
+            if (++count == 12) break;
         }
     }
 
