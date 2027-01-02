@@ -119,7 +119,7 @@ public class ClickService extends AccessibilityService {
     void show() {
         hide();
         target = new View(this);
-        target.setBackground(circle(0x33FF0000, Color.RED));
+        target.setBackground(circle(0x80808080, Color.LTGRAY));
         targetParams = params(dp(prefs.getInt("radius", 30)) * 2,
                 prefs.getInt("tx", dp(150)), prefs.getInt("ty", dp(350)));
 
@@ -186,6 +186,7 @@ public class ClickService extends AccessibilityService {
     private void start() {
         running = true;
         control.setText("■");
+        target.setAlpha(0f);
         targetParams.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         windows.updateViewLayout(target, targetParams);
         handler.postDelayed(click, 300);
@@ -196,6 +197,7 @@ public class ClickService extends AccessibilityService {
         running = false;
         handler.removeCallbacks(click);
         control.setText("▶");
+        target.setAlpha(1f);
         targetParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         windows.updateViewLayout(target, targetParams);
     }

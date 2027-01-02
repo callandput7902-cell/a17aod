@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setPadding(0, 40, 0, 0);
-        help.setText("원을 끌어 터치할 곳에 놓으세요.\n▶ 시작 · ■ 정지 · 버튼 3번 이상 연속 터치 종료\n"
+        help.setText("회색 원을 끌어 터치할 곳에 놓으세요.\n▶ 시작 · ■ 정지 · 버튼 3번 이상 연속 터치 종료\n"
                 + "설정과 원 위치는 저장됩니다.");
         box.addView(help);
 
