@@ -11,10 +11,12 @@ import android.view.View;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 class TouchView extends View {
     private static final int COLS = 8, ROWS = 16;
-    private static final long WAIT = 3000, DURATION = 60000;
+    private static final long WAIT = 3000;
+    private final long duration;
 
     private final boolean ghost;
     private final long start = SystemClock.elapsedRealtime();
@@ -23,8 +25,9 @@ class TouchView extends View {
     private final boolean[] filled = new boolean[COLS * ROWS];
     private int count, done;
 
-    TouchView(Context context, boolean ghost) {
+    TouchView(Context context, boolean ghost, long duration) {
         super(context);
+        this.duration = duration;
         this.ghost = ghost;
         setBackgroundColor(Color.BLACK);
     }
@@ -38,11 +41,11 @@ class TouchView extends View {
         int action = e.getActionMasked();
         if (ghost) {
             long t = elapsed();
-            if (t < WAIT || t > WAIT + DURATION) return true;
+            if (t < WAIT || t > WAIT + duration) return true;
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
                 int i = e.getActionIndex();
                 count++;
-                points.add(new PointF(e.getX(i), e.getY(i)));
+                if (points.size() < 3000) points.add(new PointF(e.getX(i), e.getY(i)));
             }
         } else {
             for (int h = 0; h < e.getHistorySize(); h++) {
@@ -77,17 +80,22 @@ class TouchView extends View {
             float radius = 10 * getResources().getDisplayMetrics().density;
             for (PointF p : points) canvas.drawCircle(p.x, p.y, radius, paint);
             long t = elapsed();
+            // 가운데 버튼을 피해 위쪽에 표시하고, 번인 방지로 1분마다 위치 이동
+            float shift = (t / 60000 % 5 - 2) * 0.3f;
             if (t < WAIT) {
-                text(canvas, "화면에서 손을 떼세요 " + ((WAIT - t) / 1000 + 1), 0);
+                text(canvas, "화면에서 손을 떼세요 " + ((WAIT - t) / 1000 + 1), -4 + shift);
                 postInvalidateDelayed(200);
-            } else if (t < WAIT + DURATION) {
-                text(canvas, "검사 중 " + ((WAIT + DURATION - t) / 1000 + 1) + "초", 0);
-                text(canvas, "감지된 터치: " + count, 1);
-                postInvalidateDelayed(200);
+            } else if (t < WAIT + duration) {
+                long left = (WAIT + duration - t) / 1000 + 1;
+                text(canvas, String.format(Locale.KOREA, "남은 시간 %d:%02d:%02d",
+                        left / 3600, left / 60 % 60, left % 60), -5 + shift);
+                text(canvas, "감지된 터치: " + count, -4 + shift);
+                postInvalidateDelayed(500);
             } else {
-                text(canvas, "검사 완료 · 감지된 터치: " + count, 0);
+                text(canvas, "검사 완료 · 감지된 터치: " + count, -5 + shift);
                 text(canvas, count == 0 ? "이번 검사에서는 감지되지 않았어요"
-                        : "손대지 않았다면 고스트터치 의심", 1);
+                        : "손대지 않았다면 고스트터치 의심", -4 + shift);
+                postInvalidateDelayed(60000);
             }
         } else {
             float w = getWidth() / (float) COLS, h = getHeight() / (float) ROWS;
