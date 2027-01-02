@@ -5,4 +5,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "A17AOD"
-include ':app', ':ghost'
+include ':app', ':ghost', ':clicker'

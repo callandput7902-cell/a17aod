@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="description">지정한 구역을 자동으로 터치합니다. 화면 내용은 읽지 않습니다.</string>
+</resources>

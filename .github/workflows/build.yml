@@ -29,7 +29,8 @@ jobs:
       - run: |
           cp app/build/outputs/apk/debug/app-debug.apk A17AOD.apk
           cp ghost/build/outputs/apk/debug/ghost-debug.apk GhostCheck.apk
+          cp clicker/build/outputs/apk/debug/clicker-debug.apk AutoClick.apk
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" A17AOD.apk GhostCheck.apk --title "A17 AOD build ${{ github.run_number }}" --notes "APK"
+        run: gh release create "build-${{ github.run_number }}" A17AOD.apk GhostCheck.apk AutoClick.apk --title "A17 AOD build ${{ github.run_number }}" --notes "APK"
